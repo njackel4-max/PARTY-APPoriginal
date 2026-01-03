@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LastOneStanding</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@900&display=swap');
+
+        :root { 
+            /* Unterstützung für Dynamic Island und Home Indicator */
+            --safe-top: env(safe-area-inset-top, 20px);
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
+            --brand-red: #ef4444;
+        }
+        
+        body { 
+            background-color: #000000; 
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            margin: 0;
+            height: 100vh;
+            /* Wichtig für iOS Fullscreen */
+            height: -webkit-fill-available;
+            overflow: hidden;
+            letter-spacing: -0.06em;
+        }
+
+        .app-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            max-width: 500px;
+            margin: 0 auto;
+            /* Abstand für Dynamic Island oben und Home-Balken unten */
+            padding-top: var(--safe-top);
+            padding-bottom: var(--safe-bottom);
+        }
+
+        /* BRANDING LOGO */
+        .logo-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .logo-row { display: flex; align-items: center; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 0.75; position: relative; }
+        .word-container { position: relative; display: inline-block; }
+        .layer-offset { position: absolute; top: 2px; left: 4px; color: var(--brand-red); z-index: 5; white-space: nowrap; }
+        .layer-main { position: relative; z-index: 10; color: #ffffff; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000; white-space: nowrap; }
+
+        /* POKER CARD DESIGN */
+        .poker-card {
+            width: 180px;
+            height: 260px;
+            background: #ffffff;
+            border-radius: 20px;
+            color: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 2px solid #ddd;
+        }
+        .card-corner { position: absolute; font-size: 1.2rem; font-weight: 900; padding: 10px; }
+        .top-left { top: 0; left: 0; }
+        .bottom-right { bottom: 0; right: 0; transform: rotate(180deg); }
+        .card-center { font-size: 4rem; font-weight: 900; }
+
+        /* ANIMATION OVERLAYS */
+        #feedbackOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .feedback-box {
+            padding: 3rem;
+            border-radius: 3.5rem; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: popScale 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popScale { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* DESIGN ELEMENTS */
+        .glass-panel { 
+            background: #0a0a0a; 
+            border: 1px solid #1a1a1a; 
+            border-radius: 2.5rem; 
+        }
+        
+        .glass-input {
+            background: #0a0a0a;
+            border: 1px solid #1a1a1a;
+            border-radius: 2.5rem;
+            transition: all 0.2s ease;
+            appearance: none;
+        }
+        .glass-input:focus {
+            border-color: var(--brand-red);
+            background: #0f0f0f;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.1);
+        }
+
+        .btn-main { 
+            background: #ffffff; 
+            color: #000000; 
+            font-weight: 900; 
+            text-transform: uppercase; 
+            font-style: italic; 
+            border-radius: 2.5rem; 
+            letter-spacing: 0.05em; 
+            box-shadow: 4px 4px 0px var(--brand-red); 
+        }
+        
+        .animate-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .tap-active:active { transform: scale(0.95); transition: 0.1s; }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        #helpModal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 200;
+            display: none;
+            padding: calc(var(--safe-top) + 20px) 2rem var(--safe-bottom);
+            overflow-y: auto;
+        }
+
+        /* Anpassung für Dynamic Island im Header */
+        .header-spacer {
+            height: 44px; /* Ungefähre Höhe der Island/Notch */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Help Modal -->
+    <div id="helpModal">
+        <div class="glass-panel p-8 min-h-full">
+            <h2 class="text-3xl font-black italic uppercase mb-6 text-red-600">SPIELREGELN</h2>
+            <div class="space-y-6 text-sm">
+                <div>
+                    <h3 class="font-black text-white uppercase italic">Nie habe ich</h3>
+                    <p class="text-zinc-400">Ein Satz wird vorgelesen. Wer es schon getan hat, muss trinken.</p>
+                </div>
+                <div>
+                    <h3 class="font-black text-white uppercase italic">Poker Höher/Tiefer</h3>
+                    <p class="text-zinc-400">Errate, ob die nächste Karte höher oder tiefer als die aktuelle ist.</p>
+                </div>
+                <div>
+                    <h3 class="font-black text-white uppercase italic">Wer würde eher</h3>
+                    <p class="text-zinc-400">Stimmt gemeinsam ab, auf wen die Aussage am ehesten zutrifft. Der "Gewinner" trinkt.</p>
+                </div>
+                <div>
+                    <h3 class="font-black text-white uppercase italic">Flaschendrehen</h3>
+                    <p class="text-zinc-400">Die Flasche entscheidet, wer als nächstes trinken muss.</p>
+                </div>
+            </div>
+            <button onclick="document.getElementById('helpModal').style.display='none'" class="mt-8 w-full h-16 bg-white text-black font-black uppercase italic rounded-full tap-active">SCHLIESSEN</button>
+        </div>
+    </div>
+
+    <div id="feedbackOverlay">
+        <div id="feedbackBox" class="feedback-box">
+            <div id="feedbackIcon"></div>
+            <p id="feedbackText" class="mt-4 font-black italic uppercase text-xl"></p>
+        </div>
+    </div>
+
+    <div id="app" class="app-container"></div>
+
+    <script>
+        const QUESTIONS = {
+            never: [
+                "im Laden etwas geklaut.", "eine Nachricht an den Chef geschickt, die privat war.", "beim Zähneputzen getanzt.", "einen Fake-Account erstellt.", "so getan als wäre ich krank.", "jemanden geghostet.", "aus Versehen 'Ich liebe dich' gesagt.", "im Fahrstuhl gefurzt.", "meinen Browserverlauf gelöscht.", "betrunken eine Ex-Person angerufen.", "unter der Dusche gepinkelt.", "beim ersten Date gelogen.", "einen Korb bekommen.", "eine SMS an die falsche Person geschickt.", "in der Öffentlichkeit geweint.", "ein peinliches Foto gepostet.", "Süßigkeiten geklaut.", "einen Liebesbrief geschrieben.", "im Kino laut gelacht.", "meinen Namen gegoogelt.", "so getan als würde ich telefonieren.", "im Schwimmbad gepinkelt.", "eine Nacht durchgemacht.", "den Namen von jemandem vergessen.", "beim Spielen geschummelt.", "den Müll beim Nachbarn entsorgt.", "eine Diät nach 2 Stunden abgebrochen.", "so getan als wäre ich ein Promi.", "ein peinliches Lied laut mitgesungen.", "meine Socken mehr als 2 Tage getragen."
+            ],
+            rather: [
+                "als Erster im Lotto gewinnen?", "ein peinliches Tattoo haben?", "einen Bären bekämpfen?", "Präsident werden?", "im Dschungel überleben?", "auf einer Insel stranden?", "nie wieder Pizza essen?", "alle Geheimnisse offenbaren?", "nur noch rückwärts laufen?", "mit Haien schwimmen?", "eine Spinne essen?", "nackt durch die Stadt rennen?", "für immer kein Internet haben?", "in der Steinzeit leben?", "mit Geistern kommunizieren?"
+            ]
+        };
+
+        const DRINK_TYPES = [
+            { id: 'beer', label: 'Bier', icon: 'beer', factor: 1 },
+            { id: 'cocktail', label: 'Mix', icon: 'cup-soda', factor: 0.5 },
+            { id: 'shot', label: 'Schnaps', icon: 'glass-water', factor: 0.1 }
+        ];
+
+        let state = {
+            view: 'setup',
+            players: [],
+            drinkType: DRINK_TYPES[0],
+            neverPool: [],
+            ratherPool: [],
+            hlCurrent: { val: 7, suit: '♥', label: '7' },
+            spinAngle: 0
+        };
+
+        function initPools() {
+            state.neverPool = [...QUESTIONS.never].sort(() => Math.random() - 0.5);
+            state.ratherPool = [...QUESTIONS.rather].sort(() => Math.random() - 0.5);
+        }
+
+        function getPenalty(base = 3) {
+            let amt;
+            if (state.drinkType.id === 'shot') {
+                amt = Math.max(1, Math.floor(base / 4));
+                return `${amt} ${amt === 1 ? 'Shot' : 'Shots'}`;
+            } else {
+                amt = Math.max(1, Math.round(base / state.drinkType.factor));
+                return `${amt} ${amt === 1 ? 'Schluck' : 'Schlücke'}`;
+            }
+        }
+
+        function getActivePlayer() {
+            if (state.players.length === 0) return "JEMAND";
+            return state.players[Math.floor(Math.random() * state.players.length)];
+        }
+
+        function triggerFeedback(isSuccess, message) {
+            const overlay = document.getElementById('feedbackOverlay');
+            const box = document.getElementById('feedbackBox');
+            const icon = document.getElementById('feedbackIcon');
+            const text = document.getElementById('feedbackText');
+
+            overlay.style.display = 'flex';
+            text.innerText = message;
+
+            if (isSuccess) {
+                box.className = "feedback-box bg-green-500/20 border-4 border-green-500 backdrop-blur-md";
+                icon.innerHTML = '<i data-lucide="check" size="80" class="text-green-500 stroke-[4]"></i>';
+                text.className = "mt-4 font-black italic uppercase text-xl text-green-500";
+            } else {
+                box.className = "feedback-box bg-red-600/20 border-4 border-red-600 backdrop-blur-md";
+                icon.innerHTML = '<i data-lucide="beer" size="80" class="text-red-600 stroke-[4]"></i>';
+                text.className = "mt-4 font-black italic uppercase text-xl text-red-600";
+            }
+            
+            lucide.createIcons();
+            setTimeout(() => { overlay.style.display = 'none'; }, 2000);
+        }
+
+        function Branding(isLarge = false) {
+            const h = isLarge ? "text-6xl" : "text-2xl";
+            return `
+                <div class="logo-wrapper">
+                    <div class="logo-row ${h}">
+                        <div class="word-container"><span class="layer-offset">LAST</span><span class="layer-main">LAST</span></div>
+                    </div>
+                    <div class="logo-row ${isLarge ? 'text-4xl mt-2' : 'text-sm'}">
+                        <div class="word-container"><span class="layer-offset">ONE</span><span class="layer-main">ONE</span></div>
+                        <div class="word-container mx-2"><span class="layer-offset">STANDING</span><span class="layer-main">STANDING</span></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function Header(backToView) {
+            return `
+                <header class="px-6 py-4 flex justify-between items-center h-20">
+                    <button onclick="state.view='${backToView}';render();" class="w-12 h-12 bg-zinc-900 rounded-full flex items-center justify-center border border-zinc-800 tap-active">
+                        <i data-lucide="arrow-left" size="20"></i>
+                    </button>
+                    <div class="flex-1 flex justify-center">${Branding(false)}</div>
+                    <div class="w-12"></div>
+                </header>
+            `;
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            
+            if (state.view === 'setup') {
+                app.innerHTML = `
+                    <div class="flex-1 flex flex-col p-8 justify-center animate-in">
+                        <div class="mb-12 flex justify-center">${Branding(true)}</div>
+                        <div class="space-y-6">
+                            <div class="relative group">
+                                <input id="pName" type="text" placeholder="NAME..." onkeypress="if(event.key==='Enter') addPlayer()"
+                                    class="glass-input w-full h-20 px-8 outline-none text-2xl font-black uppercase italic text-white placeholder:text-zinc-800">
+                                <button onclick="addPlayer()" class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-white text-black rounded-full flex items-center justify-center tap-active">
+                                    <i data-lucide="plus" size="24"></i>
+                                </button>
+                            </div>
+
+                            <div id="playerList" class="flex flex-wrap gap-2 min-h-[40px] max-h-32 overflow-y-auto no-scrollbar"></div>
+                            
+                            <div class="grid grid-cols-3 gap-3">
+                                ${DRINK_TYPES.map(t => `
+                                    <button onclick="state.drinkType=DRINK_TYPES.find(d=>d.id=='${t.id}');render()" class="p-4 rounded-[2rem] border-2 transition-all ${state.drinkType.id===t.id?'border-red-600 bg-red-600/10':'border-zinc-900 bg-zinc-950'} flex flex-col items-center tap-active">
+                                        <i data-lucide="${t.icon}" class="${state.drinkType.id===t.id?'text-red-600':'text-zinc-500'}"></i>
+                                        <span class="text-[8px] font-black uppercase italic mt-1 tracking-widest">${t.label}</span>
+                                    </button>`).join('')}
+                            </div>
+                        </div>
+                        <button onclick="if(state.players.length>1){initPools();state.view='menu';render()}" class="mt-12 h-20 btn-main text-xl tap-active disabled:opacity-30 shadow-2xl" ${state.players.length < 2 ? 'disabled' : ''}>LOS GEHT'S</button>
+                    </div>
+                `;
+            } else if (state.view === 'menu') {
+                app.innerHTML = `
+                    <header class="px-6 py-4 flex justify-between items-center h-20">
+                        <button onclick="state.view='setup';render();" class="w-12 h-12 bg-zinc-900 rounded-full flex items-center justify-center border border-zinc-800 tap-active">
+                            <i data-lucide="arrow-left" size="20"></i>
+                        </button>
+                        <div class="flex-1 flex justify-center">${Branding(false)}</div>
+                        <button onclick="document.getElementById('helpModal').style.display='block'" class="w-12 h-12 bg-zinc-900 rounded-full flex items-center justify-center border border-zinc-800 tap-active">
+                            <i data-lucide="help-circle" size="20"></i>
+                        </button>
+                    </header>
+                    <div class="flex-1 p-6 space-y-4 overflow-y-auto no-scrollbar animate-in">
+                        ${[
+                            {id:'never', n:'Nie habe ich', i:'flame', c:'border-red-600'},
+                            {id:'highlow', n:'Poker Höher/Tiefer', i:'layers', c:'border-white'},
+                            {id:'rather', n:'Wer würde eher', i:'users', c:'border-red-600'},
+                            {id:'spin', n:'Flaschendrehen', i:'refresh-cw', c:'border-white'}
+                        ].map(g => `
+                            <button onclick="state.view='${g.id}';render()" class="w-full p-8 glass-panel border-l-8 ${g.c} flex items-center gap-6 tap-active min-h-[100px]">
+                                <i data-lucide="${g.i}" size="28"></i>
+                                <span class="font-black italic uppercase text-xl tracking-tighter">${g.n}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (state.view === 'never') {
+                if(state.neverPool.length === 0) initPools();
+                const p = getActivePlayer();
+                const q = state.neverPool.pop();
+                app.innerHTML = `
+                    ${Header('menu')}
+                    <div class="flex-1 p-8 flex flex-col justify-center animate-in text-center">
+                        <div class="glass-panel p-10 border-t-8 border-red-600 shadow-2xl">
+                            <p class="text-xs font-black text-red-600 mb-4 uppercase tracking-[0.2em]">${p}, NIE HABE ICH...</p>
+                            <p class="text-2xl font-black italic uppercase leading-tight">"${q}"</p>
+                        </div>
+                        <div class="mt-8 p-6 bg-red-600/10 border border-red-600/30 rounded-[2.5rem] text-red-600 font-black uppercase text-sm">Schuldig? Trink ${getPenalty(3)}!</div>
+                        <button onclick="render()" class="mt-12 h-24 bg-red-600 text-white rounded-[2.5rem] font-black text-2xl italic uppercase tap-active shadow-xl">WEITER</button>
+                    </div>
+                `;
+            } else if (state.view === 'highlow') {
+                const color = (state.hlCurrent.suit === '♥' || state.hlCurrent.suit === '♦') ? 'text-red-600' : 'text-black';
+                app.innerHTML = `
+                    ${Header('menu')}
+                    <div class="flex-1 flex flex-col items-center justify-center p-8 animate-in">
+                        <div class="poker-card ${color} scale-110">
+                            <div class="card-corner top-left">${state.hlCurrent.label}<br>${state.hlCurrent.suit}</div>
+                            <div class="card-center">${state.hlCurrent.label}</div>
+                            <div class="text-4xl">${state.hlCurrent.suit}</div>
+                            <div class="card-corner bottom-right">${state.hlCurrent.label}<br>${state.hlCurrent.suit}</div>
+                        </div>
+                        <div class="mt-16 flex gap-4 w-full h-24">
+                            <button onclick="playHL('high')" class="flex-1 bg-white text-black font-black rounded-[2.5rem] text-2xl italic uppercase tap-active shadow-lg">HÖHER</button>
+                            <button onclick="playHL('low')" class="flex-1 bg-red-600 text-white font-black rounded-[2.5rem] text-2xl italic uppercase tap-active shadow-lg">TIEFER</button>
+                        </div>
+                    </div>
+                `;
+            } else if (state.view === 'rather') {
+                if(state.ratherPool.length === 0) initPools();
+                const q = state.ratherPool.pop();
+                app.innerHTML = `
+                    ${Header('menu')}
+                    <div class="flex-1 p-8 flex flex-col justify-center animate-in text-center">
+                        <div class="glass-panel p-10 border-t-8 border-red-600 shadow-2xl">
+                            <p class="text-xs font-black text-red-600 mb-6 uppercase tracking-[0.3em]">WER WÜRDE EHER...</p>
+                            <p class="text-2xl font-black italic uppercase leading-tight">${q}</p>
+                        </div>
+                        <div class="mt-8 p-6 bg-red-600/10 border border-red-600/30 rounded-[2.5rem] text-red-600 font-black uppercase text-sm">Abstimmung! Die Verlierer trinken ${getPenalty(4)}!</div>
+                        <button onclick="render()" class="mt-12 h-24 bg-red-600 rounded-[2.5rem] font-black text-2xl italic uppercase tap-active shadow-xl">NÄCHSTE</button>
+                    </div>
+                `;
+            } else if (state.view === 'spin') {
+                app.innerHTML = `
+                    ${Header('menu')}
+                    <div class="flex-1 flex flex-col items-center justify-center p-8 animate-in">
+                        <div id="bottle" class="w-56 h-56 relative transition-transform duration-[3s] cubic-bezier(0.15, 0, 0.15, 1)" style="transform: rotate(${state.spinAngle}deg)">
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div class="w-12 h-44 bg-gradient-to-b from-green-500 to-green-950 rounded-full border-4 border-white shadow-2xl"></div>
+                            </div>
+                        </div>
+                        <div id="spinTarget" class="mt-12 h-12 text-center font-black uppercase italic text-red-600 text-lg"></div>
+                        <button onclick="spinBottle()" class="mt-8 h-24 w-full bg-white text-black rounded-[2.5rem] font-black italic uppercase text-2xl tap-active shadow-xl">DREHEN</button>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+            if(state.view === 'setup') updatePlayerList();
+        }
+
+        function addPlayer() {
+            const i = document.getElementById('pName');
+            if(i && i.value.trim()) { 
+                state.players.push(i.value.trim().toUpperCase()); 
+                i.value=''; 
+                render(); 
+            }
+        }
+
+        function removePlayer(idx) {
+            state.players.splice(idx, 1);
+            render();
+        }
+
+        function updatePlayerList() {
+            const l = document.getElementById('playerList');
+            if(l) l.innerHTML = state.players.map((p, idx) => `
+                <span class="bg-zinc-900 px-4 py-3 rounded-2xl text-[12px] font-black border border-zinc-800 flex items-center gap-3 animate-in">
+                    ${p} <button onclick="removePlayer(${idx})"><i data-lucide="x" size="14" class="text-red-500"></i></button>
+                </span>`).join('');
+            lucide.createIcons();
+        }
+
+        function playHL(guess) {
+            const newVal = Math.floor(Math.random() * 9) + 2; 
+            const suits = ['♥','♦','♣','♠'];
+            const newSuit = suits[Math.floor(Math.random()*4)];
+            const isWin = (guess === 'high' && newVal >= state.hlCurrent.val) || (guess === 'low' && newVal <= state.hlCurrent.val);
+            
+            if(isWin) {
+                triggerFeedback(true, `RICHTIG! VERTEILE ${getPenalty(4)}`);
+            } else {
+                triggerFeedback(false, `FALSCH! TRINK ${getPenalty(5)}`);
+            }
+
+            state.hlCurrent = { val: newVal, suit: newSuit, label: newVal.toString() };
+            setTimeout(render, 1800);
+        }
+
+        function spinBottle() {
+            const extra = 1440 + Math.random() * 1440;
+            state.spinAngle += extra;
+            const bottle = document.getElementById('bottle');
+            bottle.style.transform = `rotate(${state.spinAngle}deg)`;
+            
+            setTimeout(() => {
+                const loser = getActivePlayer();
+                document.getElementById('spinTarget').innerText = `${loser} TRINKT ${getPenalty(5)}!`;
+                triggerFeedback(false, `${loser} TRINKT!`);
+            }, 3100);
+        }
+
+        window.onload = render;
+    </script>
+</body>
+</html>
